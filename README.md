@@ -238,3 +238,37 @@ cd ../web
 npm run lint
 npm run build
 ```
+
+## Assumptions and decisions
+
+Some requirements in the brief were implemented differently on purpose, because following them literally would create security or data-integrity problems.
+
+| Brief asks for | Implemented | Why |
+|---|---|---|
+| `GET /auth/login?username=&password=` | `POST /auth/login` with a JSON body | Credentials in a URL end up in logs and browser history |
+| Front-end sends `JWT_SECRET` (`X-Jwt-Secret`) | The secret lives only in the API | A secret in the browser is public, so anyone could sign an admin token |
+| Token that never expires | Expires after 8 hours | A leaked token stops working |
+| 401 says whether the user or the password is wrong | Same message for both cases | Prevents discovering which emails are registered |
+| Token in the body for create, edit and delete | Always `Authorization: Bearer` | One mechanism, checked by one global guard |
+| `GET /products/:id/delete` | `DELETE /products/:id` | A GET that deletes can be triggered by a link preview or prefetch |
+| Front-end sends the audit fields | The API sets them from the token and the server time, and rejects client values ​​(400) | Nobody can fake who changed a record or when |
+| Front-end downloads all products to check duplicates | The API returns 409, also for concurrent inserts caught by the unique index | Downloading everything does not scale and cannot prevent roots |
+| 500 responses include the full technical error | Generic message plus an `errorId`, with the detail only in the server log | Avoids exposing internals; support finds the error by its id |
+| CORS from any origin | Only `WEB_ORIGIN` | Other sites cannot call the API from a logged-in user's browser |
+| Passwords readable from the database | bcrypt hashes | Passwords must never be recoverable; the right flow is a reset |
+| UPC stored as a number | `varchar(12)` with a CHECK for exactly 12 digits | A number drops leading zeros: `010433218194` (Id 102) and `10433218194` (Id 103) would collide |
+| Load every row as it comes | Every row is stored in `import_rows` with its status and messages; only valid rows become products | No row is lost and the catalog stays consistent |
+| Load exposed as an endpoint without a token | CLI command `npm run load` | An open endpoint lets anyone trigger the load |
+| Commit the `.env` file | A `.env.example` per app | Avoid committing secrets |
+
+Other assumptions:
+
+- The CSV has no category–subcategory table, so a subcategory belongs to the category it appears with most often. Rows that pair it with another category are rejected.
+- The CSV `Id` is informational. Id 50 appears twice with different products and both are loaded; the business key is the UPC.
+- Rows with an empty description or an `UpdatedDate` earlier than `DateAdded` are loaded with a warning. Correcting them would mean inventing data.
+- The load is idempotent and never overwrites existing products, so running it again does not undo changes made in the app.
+- Categories have no name because the CSV only provides codes and category CRUD is out of scope.
+- `addedBy` and `modifiedBy` are stored as text (the user's email) because the users in the CSV do not exist in the system.
+- The token is kept in `localStorage` as the brief requires. An httpOnly cookie would be safer against XSS.
+- No pagination: the brief asks to list all products and the catalog has 108. For a larger catalog, `GET /products` would accept `page` and `pageSize` and the table would paginate.
+- The API uses the `test` user from the provided docker-compose. In production it would use a least-privilege database role, with a separate user for migrations.
