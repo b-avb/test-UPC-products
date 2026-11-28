@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+.next/
+out/
+*.tsbuildinfo
+
+# Test coverage
+coverage/
+
+# Environment variables (keep templates tracked)
+.env
+.env.*
+!.env.example
+
+# Next.js generated types
+next-env.d.ts
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+
