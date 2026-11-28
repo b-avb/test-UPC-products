@@ -30,6 +30,12 @@ export default function LoginPage() {
     if (isHydrated && isAuthenticated) {
       router.replace('/products');
     }
+
+    return () => {
+      setEmail('');
+      setPassword('');
+      setErrorMessage(null);
+    };
   }, [isHydrated, isAuthenticated, router]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -45,6 +51,9 @@ export default function LoginPage() {
     setIsSubmitting(true);
     try {
       await login({ email: trimmedEmail, password });
+      setEmail('');
+      setPassword('');
+      setErrorMessage(null);
     } catch (error: unknown) {
       setErrorMessage(resolveLoginErrorMessage(error));
     } finally {

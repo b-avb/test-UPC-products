@@ -15,6 +15,7 @@ import {
   LoginCredentials,
   LoginResponse,
   SessionUser,
+  UserRole,
 } from '@/lib/api/api.types';
 import {
   AUTH_UNAUTHORIZED_EVENT,
@@ -108,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isHydrated,
       isAuthenticated: user !== null,
-      isAdmin: user?.role === 'admin',
+      isAdmin: user?.role === UserRole.Admin,
       login,
       logout,
     }),
@@ -125,4 +126,3 @@ export function useAuth(): AuthContextValue {
   }
   return context;
 }
-

@@ -1,4 +1,7 @@
-export type UserRole = 'admin' | 'manager';
+export enum UserRole {
+  Admin = 'admin',
+  Manager = 'manager',
+}
 
 export interface SessionUser {
   id: number;
@@ -31,13 +34,19 @@ export interface ApiRequestOptions {
 
 export class ApiClientError extends Error {
   readonly status: number;
+  readonly messages: string[];
   readonly errorId?: string;
 
-  constructor(status: number, message: string, errorId?: string) {
+  constructor(
+    status: number,
+    message: string,
+    messages: string[] = [message],
+    errorId?: string,
+  ) {
     super(message);
     this.name = 'ApiClientError';
     this.status = status;
+    this.messages = messages;
     this.errorId = errorId;
   }
 }
-

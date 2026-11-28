@@ -1,15 +1,21 @@
+import { HTTP_STATUS } from './api.constants';
 import { ApiClientError, RawApiErrorBody } from './api.types';
 
-function formatBackendMessage(rawMessage: string | string[] | undefined): string {
+function extractMessageList(
+  rawMessage: string | string[] | undefined,
+): string[] {
   if (Array.isArray(rawMessage)) {
-    return rawMessage.join(' ');
+    return rawMessage
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter((item) => item.length > 0);
   }
 
-  if (typeof rawMessage === 'string') {
-    return rawMessage.trim();
+  if (typeof rawMessage === 'string' && rawMessage.trim().length > 0) {
+    return [rawMessage.trim()];
   }
 
-  return '';
+  return [];
 }
 
 function resolveStatusFallbackMessage(
@@ -17,23 +23,27 @@ function resolveStatusFallbackMessage(
   isLoginAttempt: boolean,
   errorId?: string,
 ): string {
-  if (status === 401 && isLoginAttempt) {
+  if (status === HTTP_STATUS.UNAUTHORIZED && isLoginAttempt) {
     return 'Correo electrónico o contraseña incorrectos.';
   }
 
-  if (status === 401) {
+  if (status === HTTP_STATUS.UNAUTHORIZED) {
     return 'Tu sesión expiró o no es válida. Inicia sesión nuevamente.';
   }
 
-  if (status === 403) {
+  if (status === HTTP_STATUS.FORBIDDEN) {
     return 'No tienes permisos para realizar esta acción.';
   }
 
-  if (status === 404) {
+  if (status === HTTP_STATUS.NOT_FOUND) {
     return 'El recurso solicitado no existe.';
   }
 
-  if (status >= 500) {
+  if (status === HTTP_STATUS.CONFLICT) {
+    return 'El código UPC indicado ya existe.';
+  }
+
+  if (status >= HTTP_STATUS.INTERNAL_SERVER_ERROR) {
     const idSuffix = errorId ? ` (código de error: ${errorId})` : '';
     return `Ocurrió un error inesperado en el servidor${idSuffix}.`;
   }
@@ -62,25 +72,37 @@ export async function buildApiClientError(
   const payload = await safeParseErrorBody(response);
   const errorId =
     typeof payload.errorId === 'string' ? payload.errorId : undefined;
-
-  const statusOverride = resolveStatusFallbackMessage(
+  const backendMessages = extractMessageList(payload.message);
+  const statusFallback = resolveStatusFallbackMessage(
     response.status,
     isLoginAttempt,
     errorId,
   );
 
-  if (
-    response.status === 401 ||
-    response.status === 403 ||
-    response.status >= 500
-  ) {
-    return new ApiClientError(response.status, statusOverride, errorId);
+  const shouldUseFixedSpanishMessage =
+    response.status === HTTP_STATUS.UNAUTHORIZED ||
+    response.status === HTTP_STATUS.FORBIDDEN ||
+    response.status === HTTP_STATUS.CONFLICT ||
+    response.status >= HTTP_STATUS.INTERNAL_SERVER_ERROR;
+
+  if (shouldUseFixedSpanishMessage) {
+    return new ApiClientError(
+      response.status,
+      statusFallback,
+      backendMessages.length > 0 ? backendMessages : [statusFallback],
+      errorId,
+    );
   }
 
-  const backendMessage = formatBackendMessage(payload.message);
-  const finalMessage =
-    backendMessage || statusOverride || 'No se pudo completar la solicitud.';
+  const primaryMessage =
+    backendMessages.join(' ') ||
+    statusFallback ||
+    'No se pudo completar la solicitud.';
 
-  return new ApiClientError(response.status, finalMessage, errorId);
+  return new ApiClientError(
+    response.status,
+    primaryMessage,
+    backendMessages.length > 0 ? backendMessages : [primaryMessage],
+    errorId,
+  );
 }
-

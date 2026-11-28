@@ -2,7 +2,7 @@ import {
   getStoredToken,
   notifyUnauthorizedSession,
 } from '../auth/token-storage';
-import { getApiBaseUrl } from './api.constants';
+import { HTTP_STATUS, getApiBaseUrl } from './api.constants';
 import { buildApiClientError } from './api-error.helper';
 import { ApiClientError, ApiRequestOptions } from './api.types';
 
@@ -51,12 +51,12 @@ async function executeRequest<TResponse>(
     });
   } catch {
     throw new ApiClientError(
-      0,
+      HTTP_STATUS.NETWORK_ERROR,
       'No fue posible conectar con el servidor. Verifica que la API esté en ejecución.',
     );
   }
 
-  if (response.status === 401 && !skipAuth) {
+  if (response.status === HTTP_STATUS.UNAUTHORIZED && !skipAuth) {
     notifyUnauthorizedSession();
     throw await buildApiClientError(response, false);
   }
@@ -65,7 +65,7 @@ async function executeRequest<TResponse>(
     throw await buildApiClientError(response, skipAuth);
   }
 
-  if (response.status === 204) {
+  if (response.status === HTTP_STATUS.NO_CONTENT) {
     return undefined as TResponse;
   }
 
@@ -111,4 +111,3 @@ export const apiClient = {
     return executeRequest<TResponse>(path, { ...options, method: 'DELETE' });
   },
 };
-

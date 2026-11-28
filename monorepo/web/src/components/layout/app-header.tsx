@@ -1,10 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useAuth } from '@/context/auth-context';
 import { UserRole } from '@/lib/api/api.types';
 
 function formatRoleLabel(role: UserRole): string {
-  if (role === 'admin') {
+  if (role === UserRole.Admin) {
     return 'Administrador';
   }
   return 'Gestor';
@@ -18,17 +19,20 @@ export function AppHeader() {
   }
 
   const badgeStyle =
-    user.role === 'admin'
+    user.role === UserRole.Admin
       ? 'bg-slate-900 text-white'
       : 'bg-slate-200 text-slate-700';
 
   return (
     <header className="border-b border-slate-200 bg-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
         <div className="flex items-center gap-3">
-          <span className="text-base font-semibold tracking-tight text-slate-900">
+          <Link
+            href="/products"
+            className="text-base font-semibold tracking-tight text-slate-900 hover:text-slate-700"
+          >
             Catálogo UPC
-          </span>
+          </Link>
         </div>
 
         <div className="flex items-center gap-3">
@@ -53,4 +57,3 @@ export function AppHeader() {
     </header>
   );
 }
-

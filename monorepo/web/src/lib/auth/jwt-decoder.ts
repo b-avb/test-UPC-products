@@ -16,7 +16,7 @@ function decodeBase64UrlUtf8(segment: string): string | null {
 }
 
 function isValidRole(value: unknown): value is UserRole {
-  return value === 'admin' || value === 'manager';
+  return value === UserRole.Admin || value === UserRole.Manager;
 }
 
 function isTokenExpired(exp: number | undefined): boolean {
@@ -75,4 +75,3 @@ export function decodeSessionUserFromToken(token: string): SessionUser | null {
     return null;
   }
 }
-
